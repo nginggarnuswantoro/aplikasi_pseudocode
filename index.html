@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mengaplikasi (2): Proyek Kelompok - Penentu Ketuntasan</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Fira Code (untuk pseudocode) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk ikon edukatif -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 50%, #e0e7ff 100%);
+        }
+        .font-mono-code {
+            font-family: 'Fira Code', monospace;
+        }
+        /* Animasi halus untuk transisi tab dan elemen */
+        .fade-in {
+            animation: fadeIn 0.35s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Gaya cetak (Print) agar siswa dapat mencetak atau menyimpan hasil LKPD ke PDF */
+        @media print {
+            body { background: white !important; }
+            .no-print { display: none !important; }
+            .print-only-block { display: block !important; }
+            .shadow-lg, .shadow-md, .shadow-xl { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+            .step-section { display: block !important; margin-bottom: 1.5rem; page-break-inside: avoid; }
+        }
+        /* Gaya Drag and Drop IPO */
+        .ipo-draggable {
+            cursor: grab;
+            user-select: none;
+            touch-action: none;
+        }
+        .ipo-draggable:active {
+            cursor: grabbing;
+        }
+        .ipo-draggable.ipo-used {
+            cursor: not-allowed;
+            opacity: 0.45;
+            background-color: #f1f5f9 !important;
+            color: #64748b !important;
+            border-color: #cbd5e1 !important;
+            text-decoration: line-through;
+        }
+        .ipo-dropzone {
+            transition: all 0.2s ease;
+        }
+        .ipo-dropzone.drag-over {
+            border-color: #f59e0b !important;
+            background-color: #fef3c7 !important;
+            transform: scale(1.015);
+            box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.35);
+        }
+        /* Gaya Drag and Drop Pseudocode Langkah 2 */
+        .pseudo-draggable {
+            cursor: grab;
+            user-select: none;
+            touch-action: none;
+        }
+        .pseudo-draggable:active {
+            cursor: grabbing;
+        }
+        .pseudo-draggable.pseudo-used {
+            cursor: not-allowed;
+            opacity: 0.4;
+            background-color: #cbd5e1 !important;
+            color: #475569 !important;
+            border-color: #94a3b8 !important;
+            text-decoration: line-through;
+        }
+        .pseudo-dropzone {
+            transition: all 0.2s ease;
+        }
+        .pseudo-dropzone.drag-over {
+            border-color: #f59e0b !important;
+            box-shadow: inset 0 0 0 2px #f59e0b, 0 10px 25px -5px rgba(245, 158, 11, 0.35);
+            background-color: #1e293b !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 pb-12">
+
+    <!-- Wadah Notifikasi Toast (Pengganti alert()) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+    <!-- Header Utama (Tema Edukatif Biru-Kuning sesuai Lembar Kerja) -->
+    <header class="bg-gradient-to-r from-blue-900 via-blue-700 to-sky-600 text-white shadow-xl border-b-4 border-amber-400">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-4 text-center md:text-left">
+                <div class="hidden sm:flex w-14 h-14 rounded-2xl bg-blue-950/60 border-2 border-amber-300 items-center justify-center text-amber-300 text-2xl shadow-inner shrink-0">
+                    <i class="fa-solid fa-laptop-code"></i>
+                </div>
+                <div>
+                    <div class="inline-flex items-center gap-2 bg-blue-950/60 text-amber-300 text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full mb-1.5">
+                        <span>Mengaplikasi (2)</span>
+                        <span>&bull;</span>
+                        <span>Kelompok | Penentu Ketuntasan</span>
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-amber-300 drop-shadow-sm">
+                        PROYEK KELOMPOK: PENENTU KETUNTASAN
+                    </h1>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Cepat (Cetak / Reset / Lihat Semua) -->
+            <div class="flex flex-wrap items-center justify-center gap-2 no-print">
+                <button onclick="toggleViewMode()" id="btn-view-mode" class="bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl transition flex items-center gap-2 border border-white/20">
+                    <i class="fa-solid fa-layer-group"></i>
+                    <span>Tampilkan Semua Langkah</span>
+                </button>
+                <button onclick="window.print()" class="bg-amber-400 hover:bg-amber-300 text-blue-950 text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow transition flex items-center gap-2">
+                    <i class="fa-solid fa-print"></i>
+                    <span>Cetak / Simpan PDF</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Kontainer Utama -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
+
+        <!-- Bagian Atas: Studi Kasus (Masalah) & Identitas Anggota Kelompok -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Kartu Masalah -->
+            <section class="lg:col-span-7 bg-amber-50/90 border-2 border-amber-400 rounded-2xl p-5 sm:p-6 shadow-md relative overflow-hidden">
+                <div class="flex items-center gap-3 mb-3">
+                    <span class="w-9 h-9 rounded-full bg-red-600 text-white flex items-center justify-center font-bold text-lg shadow">
+                        <i class="fa-solid fa-exclamation"></i>
+                    </span>
+                    <h2 class="text-xl font-extrabold text-amber-950 bg-amber-300 px-4 py-1 rounded-full shadow-sm">
+                        Masalah
+                    </h2>
+                </div>
+                <p class="text-slate-800 font-medium mb-3 leading-relaxed">
+                    Buatlah sebuah program untuk mengecek kelulusan nilai siswa dengan aturan berikut:
+                </p>
+                <ol class="space-y-2.5 text-slate-800 text-sm sm:text-base">
+                    <li class="flex items-start gap-2.5 bg-white/80 p-2.5 rounded-xl border border-amber-200">
+                        <span class="bg-blue-700 text-white font-bold w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 mt-0.5">1</span>
+                        <span>Program meminta pengguna memasukkan <strong>satu angka nilai siswa</strong>.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5 bg-white/80 p-2.5 rounded-xl border border-amber-200">
+                        <span class="bg-blue-700 text-white font-bold w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 mt-0.5">2</span>
+                        <span>Jika nilainya <strong class="text-blue-700">75 atau lebih (&ge; 75)</strong>, program akan menampilkan tulisan <span class="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded border border-emerald-300">"Tuntas"</span>.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5 bg-white/80 p-2.5 rounded-xl border border-amber-200">
+                        <span class="bg-blue-700 text-white font-bold w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 mt-0.5">3</span>
+                        <span>Jika nilainya di bawah <strong class="text-blue-700">75 (kurang dari 75)</strong>, program akan menampilkan tulisan <span class="bg-rose-100 text-rose-800 font-bold px-2 py-0.5 rounded border border-rose-300">"Remedial"</span>.</span>
+                    </li>
+                </ol>
+            </section>
+
+            <!-- Kartu Anggota Kelompok -->
+            <section class="lg:col-span-5 bg-white border-2 border-blue-300 rounded-2xl p-5 sm:p-6 shadow-md flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-4 bg-blue-700 text-white px-4 py-2 rounded-xl">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-users text-amber-300"></i>
+                            <h2 class="font-bold text-base sm:text-lg">Anggota Kelompok</h2>
+                        </div>
+                        <input type="text" id="group-name" placeholder="Nama Kelompok..." class="bg-blue-800 text-white placeholder-blue-300 text-xs sm:text-sm px-2.5 py-1 rounded-lg border border-blue-500 focus:outline-none focus:ring-2 focus:ring-amber-300 w-36 sm:w-40" oninput="saveState()">
+                    </div>
+                    <div class="space-y-2.5">
+                        <div class="flex items-center gap-2.5">
+                            <span class="font-bold text-blue-800 w-5 text-right">1.</span>
+                            <input type="text" id="member-1" placeholder="Nama Anggota 1 (Ketua)" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition" oninput="saveState()">
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="font-bold text-blue-800 w-5 text-right">2.</span>
+                            <input type="text" id="member-2" placeholder="Nama Anggota 2" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition" oninput="saveState()">
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="font-bold text-blue-800 w-5 text-right">3.</span>
+                            <input type="text" id="member-3" placeholder="Nama Anggota 3" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition" oninput="saveState()">
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="font-bold text-blue-800 w-5 text-right">4.</span>
+                            <input type="text" id="member-4" placeholder="Nama Anggota 4" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition" oninput="saveState()">
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                    <span><i class="fa-solid fa-cloud-arrow-up text-emerald-500 mr-1"></i> Tersimpan otomatis di browser</span>
+                    <button onclick="resetAllData()" class="text-rose-600 hover:text-rose-800 font-semibold hover:underline no-print">
+                        <i class="fa-solid fa-rotate-left mr-1"></i>Reset Lembar
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <!-- Navigasi Langkah Interaktif (Stepper) -->
+        <nav id="stepper-nav" class="bg-white p-2 rounded-2xl shadow-md border border-blue-100 flex flex-wrap sm:flex-nowrap justify-between gap-2 no-print">
+            <button onclick="goToStep(1)" id="tab-1" class="step-tab flex-1 py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition bg-blue-700 text-white shadow">
+                <span class="w-6 h-6 rounded-full bg-amber-400 text-blue-950 flex items-center justify-center text-xs font-extrabold">1</span>
+                <span>Input-Proses-Output</span>
+            </button>
+            <button onclick="goToStep(2)" id="tab-2" class="step-tab flex-1 py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition text-slate-600 hover:bg-blue-50">
+                <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-extrabold">2</span>
+                <span>Tulis Pseudocode</span>
+            </button>
+            <button onclick="goToStep(3)" id="tab-3" class="step-tab flex-1 py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition text-slate-600 hover:bg-blue-50">
+                <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-extrabold">3</span>
+                <span>Uji Angka</span>
+            </button>
+            <button onclick="goToStep(4)" id="tab-4" class="step-tab flex-1 py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition text-slate-600 hover:bg-blue-50">
+                <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-extrabold">4</span>
+                <span>Analisis &amp; Pertanyaan</span>
+            </button>
+            <button onclick="goToStep(5)" id="tab-5" class="step-tab flex-1 py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition text-slate-600 hover:bg-blue-50">
+                <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-extrabold">5</span>
+                <span>Kesimpulan</span>
+            </button>
+        </nav>
+
+        <!-- ===================================================================== -->
+        <!-- LANGKAH 1: TENTUKAN INPUT, PROSES, DAN OUTPUT                         -->
+        <!-- ===================================================================== -->
+        <section id="step-1" class="step-section bg-white rounded-2xl shadow-lg border-2 border-blue-200 p-5 sm:p-7 fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-full bg-blue-800 text-white font-extrabold text-lg flex items-center justify-center shadow">1</span>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-blue-950 bg-amber-300 px-4 py-1.5 rounded-full">
+                        Tentukan input, proses, dan output.
+                    </h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <button onclick="checkIPO()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow transition flex items-center gap-2">
+                        <i class="fa-solid fa-check-double"></i>
+                        <span>Periksa IPO</span>
+                    </button>
+                    <button onclick="clearStep1()" class="bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-eraser"></i>
+                        <span>Hapus Langkah 1</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bantuan Chip Kata Kunci Interaktif (Drag and Drop ke kotak tujuan) -->
+            <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 mb-5 no-print">
+                <p class="text-xs font-bold text-blue-800 uppercase tracking-wider mb-2">
+                    <i class="fa-solid fa-hand-pointer text-amber-500 mr-1"></i> Bantuan Ide (Seret &amp; Lepas / Drag &amp; Drop kartu ke kolom Input, Proses, atau Output):
+                </p>
+                <div class="flex flex-wrap gap-2.5" id="ipo-chips-container">
+                    <div draggable="true" data-ipo-text="Nilai siswa (angka)" class="ipo-draggable bg-white hover:bg-blue-600 hover:text-white text-blue-800 border-2 border-blue-300 text-xs font-semibold px-3.5 py-2 rounded-xl transition shadow-sm flex items-center gap-2">
+                        <i class="fa-solid fa-grip-vertical opacity-60"></i>
+                        <span>Nilai siswa (angka)</span>
+                    </div>
+                    <div draggable="true" data-ipo-text="Membandingkan apakah nilai >= 75" class="ipo-draggable bg-white hover:bg-blue-600 hover:text-white text-blue-800 border-2 border-blue-300 text-xs font-semibold px-3.5 py-2 rounded-xl transition shadow-sm flex items-center gap-2">
+                        <i class="fa-solid fa-grip-vertical opacity-60"></i>
+                        <span>Membandingkan apakah nilai &ge; 75</span>
+                    </div>
+                    <div draggable="true" data-ipo-text="Percabangan kondisi (Jika - Maka - Selain itu)" class="ipo-draggable bg-white hover:bg-blue-600 hover:text-white text-blue-800 border-2 border-blue-300 text-xs font-semibold px-3.5 py-2 rounded-xl transition shadow-sm flex items-center gap-2">
+                        <i class="fa-solid fa-grip-vertical opacity-60"></i>
+                        <span>Percabangan kondisi (Jika - Maka - Selain itu)</span>
+                    </div>
+                    <div draggable="true" data-ipo-text='Teks "Tuntas" jika nilai >= 75' class="ipo-draggable bg-white hover:bg-blue-600 hover:text-white text-blue-800 border-2 border-blue-300 text-xs font-semibold px-3.5 py-2 rounded-xl transition shadow-sm flex items-center gap-2">
+                        <i class="fa-solid fa-grip-vertical opacity-60"></i>
+                        <span>Teks "Tuntas"</span>
+                    </div>
+                    <div draggable="true" data-ipo-text='Teks "Remedial" jika nilai < 75' class="ipo-draggable bg-white hover:bg-blue-600 hover:text-white text-blue-800 border-2 border-blue-300 text-xs font-semibold px-3.5 py-2 rounded-xl transition shadow-sm flex items-center gap-2">
+                        <i class="fa-solid fa-grip-vertical opacity-60"></i>
+                        <span>Teks "Remedial"</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3 Kolom IPO (Drop Zones) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <!-- Input -->
+                <div data-drop-target="input" class="ipo-dropzone border-2 border-blue-700 rounded-2xl overflow-hidden flex flex-col bg-slate-50">
+                    <div class="bg-blue-700 text-white font-bold py-2 px-3 text-base tracking-wide flex items-center justify-between">
+                        <span class="flex items-center gap-2"><i class="fa-solid fa-right-to-bracket text-amber-300"></i> Input</span>
+                        <button onclick="clearField('ipo-input', 'Input')" title="Hapus kolom Input" class="no-print text-xs bg-blue-800 hover:bg-rose-600 text-blue-100 hover:text-white px-2 py-1 rounded-lg transition">
+                            <i class="fa-solid fa-trash-can"></i> Hapus
+                        </button>
+                    </div>
+                    <textarea id="ipo-input" rows="4" placeholder="Seret kartu ide ke sini atau ketik data yang dimasukkan pengguna..." class="w-full p-3.5 text-sm bg-white focus:bg-blue-50/30 outline-none resize-none flex-1" oninput="saveState()"></textarea>
+                </div>
+
+                <!-- Proses -->
+                <div data-drop-target="proses" class="ipo-dropzone border-2 border-blue-700 rounded-2xl overflow-hidden flex flex-col bg-slate-50">
+                    <div class="bg-blue-700 text-white font-bold py-2 px-3 text-base tracking-wide flex items-center justify-between">
+                        <span class="flex items-center gap-2"><i class="fa-solid fa-gears text-amber-300"></i> Proses</span>
+                        <button onclick="clearField('ipo-proses', 'Proses')" title="Hapus kolom Proses" class="no-print text-xs bg-blue-800 hover:bg-rose-600 text-blue-100 hover:text-white px-2 py-1 rounded-lg transition">
+                            <i class="fa-solid fa-trash-can"></i> Hapus
+                        </button>
+                    </div>
+                    <textarea id="ipo-proses" rows="4" placeholder="Seret kartu ide ke sini atau ketik langkah logika / pengecekan..." class="w-full p-3.5 text-sm bg-white focus:bg-blue-50/30 outline-none resize-none flex-1" oninput="saveState()"></textarea>
+                </div>
+
+                <!-- Output -->
+                <div data-drop-target="output" class="ipo-dropzone border-2 border-blue-700 rounded-2xl overflow-hidden flex flex-col bg-slate-50">
+                    <div class="bg-blue-700 text-white font-bold py-2 px-3 text-base tracking-wide flex items-center justify-between">
+                        <span class="flex items-center gap-2"><i class="fa-solid fa-desktop text-amber-300"></i> Output</span>
+                        <button onclick="clearField('ipo-output', 'Output')" title="Hapus kolom Output" class="no-print text-xs bg-blue-800 hover:bg-rose-600 text-blue-100 hover:text-white px-2 py-1 rounded-lg transition">
+                            <i class="fa-solid fa-trash-can"></i> Hapus
+                        </button>
+                    </div>
+                    <textarea id="ipo-output" rows="4" placeholder="Seret kartu ide ke sini atau ketik informasi yang ditampilkan di layar..." class="w-full p-3.5 text-sm bg-white focus:bg-blue-50/30 outline-none resize-none flex-1" oninput="saveState()"></textarea>
+                </div>
+            </div>
+
+            <!-- Umpan Balik IPO -->
+            <div id="ipo-feedback" class="hidden mt-4 p-4 rounded-xl border text-sm"></div>
+
+            <div class="mt-6 flex justify-end no-print">
+                <button onclick="goToStep(2)" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-xl shadow transition flex items-center gap-2">
+                    <span>Lanjut ke Langkah 2</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- LANGKAH 2: TULIS PSEUDOCODE KELOMPOK                                  -->
+        <!-- ===================================================================== -->
+        <section id="step-2" class="step-section hidden bg-white rounded-2xl shadow-lg border-2 border-blue-200 p-5 sm:p-7 fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-full bg-blue-800 text-white font-extrabold text-lg flex items-center justify-center shadow">2</span>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-blue-950 bg-amber-300 px-4 py-1.5 rounded-full">
+                        Tulis pseudocode kelompok.
+                    </h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <button onclick="checkPseudocodeStructure()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow transition flex items-center gap-2">
+                        <i class="fa-solid fa-check-double"></i>
+                        <span>Periksa Pseudocode</span>
+                    </button>
+                    <button onclick="clearStep2()" class="bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-eraser"></i>
+                        <span>Hapus Semua Langkah</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Umpan Balik Pemeriksaan Pseudocode -->
+            <div id="pseudo-feedback" class="hidden mb-4 p-4 rounded-xl border text-sm no-print"></div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Kolom Editor Pseudocode -->
+                <div class="lg:col-span-7 flex flex-col">
+                    <!-- Pilihan Bahasa Kata Kunci & Kartu Drag-and-Drop Pseudocode Lengkap -->
+                    <div class="bg-slate-100 p-3 rounded-t-2xl border-2 border-b-0 border-blue-700 no-print">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-300">
+                            <span class="text-xs font-extrabold text-slate-700 uppercase tracking-wide">
+                                <i class="fa-solid fa-language text-blue-700 mr-1"></i> Pilih Bahasa Kata Kunci:
+                            </span>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="btn-lang-id" onclick="selectPseudoLanguage('id')" class="px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition flex items-center gap-1.5 bg-blue-700 text-white border-blue-700 shadow-sm">
+                                    <i class="fa-solid fa-circle-check"></i>
+                                    <span>Bahasa Indonesia</span>
+                                </button>
+                                <button type="button" id="btn-lang-en" onclick="selectPseudoLanguage('en')" class="px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition flex items-center gap-1.5 bg-white text-slate-700 border-slate-300 hover:border-blue-500">
+                                    <i class="fa-regular fa-circle"></i>
+                                    <span>Bahasa Inggris</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <p class="text-[11px] font-bold text-blue-900 mb-2">
+                            <i class="fa-solid fa-hand-pointer text-amber-500 mr-1"></i> Seret &amp; Lepas (Drag &amp; Drop) teks pseudocode lengkap di bawah ini ke area kode (setiap teks hanya bisa dipilih 1 kali):
+                        </p>
+
+                        <!-- Wadah Kartu Teks Pseudocode Lengkap -->
+                        <div id="pseudo-chips-container" class="flex flex-wrap gap-2"></div>
+                    </div>
+
+                    <div class="bg-blue-800 text-white text-xs font-bold px-4 py-2 flex justify-between items-center">
+                        <span>Pseudocode kelompok (<span id="pseudo-active-lang-label">Bahasa Indonesia</span>):</span>
+                        <span class="text-blue-200 font-normal text-[11px]">Klik ikon <i class="fa-solid fa-trash-can text-rose-300"></i> di samping baris untuk menghapus per langkah</span>
+                    </div>
+
+                    <!-- Area Dropzone & Daftar Langkah Pseudocode (Dapat Dihapus Per Langkah) -->
+                    <div id="pseudocode-dropzone" class="pseudo-dropzone w-full min-h-[290px] p-4 font-mono-code text-sm bg-slate-900 text-emerald-300 border-2 border-t-0 border-blue-700 rounded-b-2xl flex flex-col justify-between">
+                        <div id="pseudocode-lines-list" class="space-y-1.5">
+                            <!-- Baris langkah pseudocode dirender oleh JS -->
+                        </div>
+                        <div id="pseudocode-empty-hint" class="my-auto text-center py-8 px-4 border-2 border-dashed border-slate-700 rounded-xl text-slate-400 text-xs">
+                            <i class="fa-solid fa-arrow-down-to-line text-amber-400 text-xl mb-2 block"></i>
+                            Seret dan lepaskan kartu teks pseudocode lengkap dari atas ke area ini secara berurutan.
+                        </div>
+                    </div>
+                    <!-- Hidden textarea untuk kompatibilitas penyimpanan & pembacaan teks lengkap -->
+                    <textarea id="pseudocode-editor" class="hidden"></textarea>
+                </div>
+
+                <!-- Kolom Simulator Eksekusi Pseudocode -->
+                <div class="lg:col-span-5 bg-gradient-to-b from-slate-50 to-blue-50 border-2 border-blue-300 rounded-2xl p-5 flex flex-col justify-between no-print">
+                    <div>
+                        <div class="flex items-center gap-2 text-blue-900 font-extrabold text-base mb-2">
+                            <i class="fa-solid fa-play-circle text-emerald-600 text-xl"></i>
+                            <span>Simulator Uji Logika Pseudocode</span>
+                        </div>
+                        <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+                            Uji coba apakah struktur penulisan <strong>pseudocode kelompokmu</strong> sudah benar dan dapat membaca nilai siswa dengan tepat!
+                        </p>
+
+                        <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Masukkan Angka Nilai Siswa:</label>
+                        <div class="flex gap-2 mb-4">
+                            <input type="number" id="sim-input-val" value="80" min="0" max="100" class="w-full px-3.5 py-2.5 text-base font-bold text-center border-2 border-blue-300 rounded-xl focus:border-blue-600 outline-none bg-white">
+                            <button onclick="runPseudocodeSimulator()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2.5 rounded-xl shadow transition shrink-0 flex items-center gap-2">
+                                <i class="fa-solid fa-bolt"></i>
+                                <span>Jalankan</span>
+                            </button>
+                        </div>
+
+                        <!-- Konsol Output Simulator -->
+                        <div class="bg-slate-900 rounded-xl p-4 border border-slate-700">
+                            <div class="text-[11px] font-mono-code text-slate-400 border-b border-slate-700 pb-1.5 mb-2 flex justify-between">
+                                <span>OUTPUT LAYAR PROGRAM</span>
+                                <span id="sim-status" class="text-amber-400">Siap diuji</span>
+                            </div>
+                            <div id="sim-output" class="font-mono-code text-sm text-white min-h-[70px] flex flex-col justify-center">
+                                <span class="text-slate-500 italic">Klik "Jalankan" untuk melihat hasil eksekusi pseudocode...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="sim-analysis" class="mt-4 text-xs bg-white p-3 rounded-xl border border-blue-200 text-slate-600 hidden"></div>
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-between no-print">
+                <button onclick="goToStep(1)" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-5 py-2.5 rounded-xl transition flex items-center gap-2">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>Sebelumnya</span>
+                </button>
+                <button onclick="goToStep(3)" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-xl shadow transition flex items-center gap-2">
+                    <span>Lanjut ke Langkah 3</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- LANGKAH 3: UJI DENGAN ANGKA                                           -->
+        <!-- ===================================================================== -->
+        <section id="step-3" class="step-section hidden bg-white rounded-2xl shadow-lg border-2 border-blue-200 p-5 sm:p-7 fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-full bg-blue-800 text-white font-extrabold text-lg flex items-center justify-center shadow">3</span>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-blue-950 bg-amber-300 px-4 py-1.5 rounded-full">
+                        Uji dengan angka.
+                    </h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <button onclick="checkStep3All()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow transition flex items-center gap-2">
+                        <i class="fa-solid fa-check-double"></i>
+                        <span>Periksa Tabel Uji</span>
+                    </button>
+                    <button onclick="clearStep3()" class="bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-eraser"></i>
+                        <span>Hapus Tabel</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="step3-feedback" class="hidden mb-4 p-4 rounded-xl border text-sm no-print"></div>
+
+            <p class="text-sm text-slate-600 mb-4">
+                Masukkan angka <strong>Nilai</strong> uji secara manual pada setiap baris, lalu tentukan <strong>Hasil yang diharapkan</strong> berdasarkan aturan kelulusan (batas tuntas <strong>&ge; 75</strong>):
+            </p>
+
+            <!-- Tabel Uji Angka (Kolom Nilai Manual & Hasil yang Diharapkan) -->
+            <div class="overflow-x-auto rounded-2xl border-2 border-blue-800 shadow-sm">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-blue-800 text-white text-sm sm:text-base">
+                            <th class="py-3 px-4 text-center w-44 sm:w-52 border-r border-blue-600">Nilai</th>
+                            <th class="py-3 px-4">Hasil yang diharapkan</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-300 text-sm">
+                        <!-- Baris Uji 1 -->
+                        <tr class="bg-white hover:bg-blue-50/40">
+                            <td class="py-3 px-4 border-r border-slate-300 bg-slate-50">
+                                <input type="number" id="test-val-1" min="0" max="100" placeholder="Isi nilai..." oninput="saveState()" class="w-full p-2 text-center font-extrabold text-base sm:text-lg text-blue-900 rounded-xl border border-slate-300 bg-white focus:border-blue-600 outline-none">
+                            </td>
+                            <td class="py-3 px-4">
+                                <select id="test-exp-1" onchange="saveState()" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-semibold focus:border-blue-600 outline-none">
+                                    <option value="">-- Pilih Hasil Diharapkan --</option>
+                                    <option value="Tuntas">Tuntas</option>
+                                    <option value="Remedial">Remedial</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <!-- Baris Uji 2 -->
+                        <tr class="bg-amber-50/30 hover:bg-amber-50/70">
+                            <td class="py-3 px-4 border-r border-slate-300 bg-amber-50/60">
+                                <input type="number" id="test-val-2" min="0" max="100" placeholder="Isi nilai..." oninput="saveState()" class="w-full p-2 text-center font-extrabold text-base sm:text-lg text-blue-900 rounded-xl border border-slate-300 bg-white focus:border-blue-600 outline-none">
+                            </td>
+                            <td class="py-3 px-4">
+                                <select id="test-exp-2" onchange="saveState()" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-semibold focus:border-blue-600 outline-none">
+                                    <option value="">-- Pilih Hasil Diharapkan --</option>
+                                    <option value="Tuntas">Tuntas</option>
+                                    <option value="Remedial">Remedial</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <!-- Baris Uji 3 -->
+                        <tr class="bg-white hover:bg-blue-50/40">
+                            <td class="py-3 px-4 border-r border-slate-300 bg-slate-50">
+                                <input type="number" id="test-val-3" min="0" max="100" placeholder="Isi nilai..." oninput="saveState()" class="w-full p-2 text-center font-extrabold text-base sm:text-lg text-blue-900 rounded-xl border border-slate-300 bg-white focus:border-blue-600 outline-none">
+                            </td>
+                            <td class="py-3 px-4">
+                                <select id="test-exp-3" onchange="saveState()" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white font-semibold focus:border-blue-600 outline-none">
+                                    <option value="">-- Pilih Hasil Diharapkan --</option>
+                                    <option value="Tuntas">Tuntas</option>
+                                    <option value="Remedial">Remedial</option>
+                                </select>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-6 flex justify-between no-print">
+                <button onclick="goToStep(2)" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-5 py-2.5 rounded-xl transition flex items-center gap-2">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>Sebelumnya</span>
+                </button>
+                <button onclick="goToStep(4)" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-xl shadow transition flex items-center gap-2">
+                    <span>Lanjut ke Langkah 4</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- LANGKAH 4: ANALISIS DAN JAWAB PERTANYAAN                              -->
+        <!-- ===================================================================== -->
+        <section id="step-4" class="step-section hidden bg-white rounded-2xl shadow-lg border-2 border-blue-200 p-5 sm:p-7 fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-full bg-blue-800 text-white font-extrabold text-lg flex items-center justify-center shadow">4</span>
+                    <h2 class="text-lg sm:text-xl font-extrabold text-blue-950 bg-amber-300 px-4 py-1.5 rounded-full">
+                        Analisis dan Jawab Pertanyaan.
+                    </h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <button onclick="checkStep4()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow transition flex items-center gap-2">
+                        <i class="fa-solid fa-check-double"></i>
+                        <span>Periksa Jawaban</span>
+                    </button>
+                    <button onclick="clearStep4()" class="bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-eraser"></i>
+                        <span>Hapus Semua Jawaban</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="step4-feedback" class="hidden mb-4 p-4 rounded-xl border text-sm no-print"></div>
+
+            <!-- Kotak Daftar Pertanyaan Analisis (Sesuai Lembar Kerja) -->
+            <div class="bg-sky-50/90 border-2 border-blue-700 rounded-2xl p-4 sm:p-6 space-y-5 shadow-sm">
+                <!-- Pertanyaan 1 -->
+                <div class="bg-white border border-blue-200 rounded-xl p-4 shadow-sm">
+                    <div class="flex items-start justify-between gap-2 mb-2.5">
+                        <label for="ans-q1" class="font-bold text-slate-900 text-sm sm:text-base flex items-start gap-2.5">
+                            <span class="bg-blue-700 text-white font-extrabold w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 mt-0.5">1</span>
+                            <span>Apa tujuan dari program ini?</span>
+                        </label>
+                        <button type="button" onclick="clearAnalysisRow(1)" title="Hapus jawaban nomor 1" class="no-print shrink-0 text-xs bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-300 px-2.5 py-1 rounded-lg transition flex items-center gap-1">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>Hapus</span>
+                        </button>
+                    </div>
+                    <textarea id="ans-q1" rows="2" placeholder="Tuliskan jawaban analisis kelompokmu untuk pertanyaan 1..." oninput="saveState()" class="w-full p-3 text-sm bg-slate-50 focus:bg-white border border-slate-300 rounded-xl focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none resize-none transition"></textarea>
+                </div>
+
+                <!-- Pertanyaan 2 -->
+                <div class="bg-white border border-blue-200 rounded-xl p-4 shadow-sm">
+                    <div class="flex items-start justify-between gap-2 mb-2.5">
+                        <label for="ans-q2" class="font-bold text-slate-900 text-sm sm:text-base flex items-start gap-2.5">
+                            <span class="bg-blue-700 text-white font-extrabold w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 mt-0.5">2</span>
+                            <span>Bagaimana cara kerja kondisi (&ge; 75) pada program?</span>
+                        </label>
+                        <button type="button" onclick="clearAnalysisRow(2)" title="Hapus jawaban nomor 2" class="no-print shrink-0 text-xs bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-300 px-2.5 py-1 rounded-lg transition flex items-center gap-1">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>Hapus</span>
+                        </button>
+                    </div>
+                    <textarea id="ans-q2" rows="2" placeholder="Tuliskan jawaban analisis kelompokmu untuk pertanyaan 2..." oninput="saveState()" class="w-full p-3 text-sm bg-slate-50 focus:bg-white border border-slate-300 rounded-xl focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none resize-none transition"></textarea>
+                </div>
+
+                <!-- Pertanyaan 3 -->
+                <div class="bg-white border border-blue-200 rounded-xl p-4 shadow-sm">
+                    <div class="flex items-start justify-between gap-2 mb-2.5">
+                        <label for="ans-q3" class="font-bold text-slate-900 text-sm sm:text-base flex items-start gap-2.5">
+                            <span class="bg-blue-700 text-white font-extrabold w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 mt-0.5">3</span>
+                            <span>Apa yang terjadi jika nilai siswa tepat 75?</span>
+                        </label>
+                        <button type="button" onclick="clearAnalysisRow(3)" title="Hapus jawaban nomor 3" class="no-print shrink-0 text-xs bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-300 px-2.5 py-1 rounded-lg transition flex items-center gap-1">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>Hapus</span>
+                        </button>
+                    </div>
+                    <textarea id="ans-q3" rows="2" placeholder="Tuliskan jawaban analisis kelompokmu untuk pertanyaan 3..." oninput="saveState()" class="w-full p-3 text-sm bg-slate-50 focus:bg-white border border-slate-300 rounded-xl focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none resize-none transition"></textarea>
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-between no-print">
+                <button onclick="goToStep(3)" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-5 py-2.5 rounded-xl transition flex items-center gap-2">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>Sebelumnya</span>
+                </button>
+                <button onclick="goToStep(5)" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-5 py-2.5 rounded-xl shadow transition flex items-center gap-2">
+                    <span>Lanjut ke Langkah 5</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- LANGKAH 5: PRESENTASI DAN KESIMPULAN                                  -->
+        <!-- ===================================================================== -->
+        <section id="step-5" class="step-section hidden bg-white rounded-2xl shadow-lg border-2 border-blue-200 p-5 sm:p-7 fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-full bg-blue-800 text-white font-extrabold text-lg flex items-center justify-center shadow">5</span>
+                    <h2 class="text-base sm:text-xl font-extrabold text-blue-950 bg-amber-300 px-4 py-1.5 rounded-full">
+                        Presentasi dan Kesimpulan.
+                    </h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <button onclick="checkStep5()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow transition flex items-center gap-2">
+                        <i class="fa-solid fa-check-double"></i>
+                        <span>Periksa Kelengkapan</span>
+                    </button>
+                    <button onclick="clearStep5()" class="bg-rose-100 hover:bg-rose-200 text-rose-700 border border-rose-300 text-xs sm:text-sm font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-eraser"></i>
+                        <span>Hapus Catatan</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="step5-feedback" class="hidden mb-4 p-4 rounded-xl border text-sm no-print"></div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Kolom Catatan & Kesimpulan -->
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4">
+                        <label class="block text-sm font-extrabold text-blue-900 mb-2">
+                            <i class="fa-solid fa-pen-to-square text-blue-600 mr-1.5"></i>Catatan dan Kesimpulan:
+                        </label>
+                        <textarea id="final-notes" rows="4" placeholder="Tuliskan catatan presentasi serta kesimpulan hasil proyek kelompokmu di sini..." oninput="saveState()" class="w-full p-3.5 text-sm bg-white border border-blue-300 rounded-xl focus:border-blue-600 outline-none"></textarea>
+                    </div>
+
+                    <!-- Visualisasi Diagram Alir (Flowchart) Otomatis sebagai Alat Bantu Presentasi -->
+                    <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-3 text-center">
+                            Diagram Alir (Flowchart) Alat Bantu Presentasi
+                        </h3>
+                        <div class="flex flex-col items-center space-y-1.5 text-xs font-bold">
+                            <div class="bg-blue-700 text-white px-5 py-1.5 rounded-full shadow-sm">MULAI</div>
+                            <i class="fa-solid fa-arrow-down text-slate-400"></i>
+                            <div class="bg-sky-100 border-2 border-sky-500 text-sky-900 px-5 py-1.5 transform -skew-x-12 shadow-sm">
+                                <span class="inline-block transform skew-x-12">INPUT: Nilai Siswa</span>
+                            </div>
+                            <i class="fa-solid fa-arrow-down text-slate-400"></i>
+                            <div class="bg-amber-100 border-2 border-amber-500 text-amber-950 px-5 py-2 rounded-xl shadow-sm">
+                                <i class="fa-solid fa-diamond text-amber-500 mr-1"></i> Apakah Nilai &ge; 75 ?
+                            </div>
+                            <div class="grid grid-cols-2 gap-6 w-full max-w-sm pt-1">
+                                <div class="flex flex-col items-center">
+                                    <span class="text-emerald-700 font-extrabold mb-1">YA (Benar)</span>
+                                    <i class="fa-solid fa-arrow-down text-emerald-500 mb-1"></i>
+                                    <div class="bg-emerald-100 border-2 border-emerald-500 text-emerald-900 px-3 py-1.5 rounded-lg text-center w-full">
+                                        TAMPILKAN<br>"Tuntas"
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-center">
+                                    <span class="text-rose-700 font-extrabold mb-1">TIDAK (Salah)</span>
+                                    <i class="fa-solid fa-arrow-down text-rose-500 mb-1"></i>
+                                    <div class="bg-rose-100 border-2 border-rose-500 text-rose-900 px-3 py-1.5 rounded-lg text-center w-full">
+                                        TAMPILKAN<br>"Remedial"
+                                    </div>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-arrow-down text-slate-400 pt-1"></i>
+                            <div class="bg-blue-700 text-white px-5 py-1.5 rounded-full shadow-sm">SELESAI</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kolom Timer Presentasi 1 Menit -->
+                <div class="lg:col-span-5 bg-gradient-to-br from-blue-900 to-indigo-950 text-white rounded-2xl p-6 shadow-xl flex flex-col items-center justify-between text-center no-print">
+                    <div class="w-full">
+                        <span class="bg-amber-400 text-blue-950 text-xs font-extrabold px-3 py-1 rounded-full uppercase tracking-wider">
+                            <i class="fa-solid fa-stopwatch mr-1"></i> Timer Presentasi Kelompok
+                        </span>
+                        <h3 class="text-lg font-bold mt-2 text-blue-100">Target Waktu: 1 Menit (60 Detik)</h3>
+                    </div>
+
+                    <!-- Tampilan Waktu -->
+                    <div class="my-6 relative flex items-center justify-center">
+                        <div id="timer-display" class="text-6xl sm:text-7xl font-extrabold font-mono-code tracking-tight text-amber-300 drop-shadow">
+                            01:00
+                        </div>
+                    </div>
+
+                    <!-- Kontrol Timer -->
+                    <div class="w-full space-y-3">
+                        <div class="flex items-center justify-center gap-3">
+                            <button onclick="startTimer()" id="btn-timer-start" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold px-5 py-2.5 rounded-xl shadow transition flex items-center gap-2">
+                                <i class="fa-solid fa-play"></i>
+                                <span>Mulai</span>
+                            </button>
+                            <button onclick="pauseTimer()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-4 py-2.5 rounded-xl shadow transition flex items-center gap-2">
+                                <i class="fa-solid fa-pause"></i>
+                                <span>Jeda</span>
+                            </button>
+                            <button onclick="resetTimer()" class="bg-white/15 hover:bg-white/25 text-white font-bold px-4 py-2.5 rounded-xl transition flex items-center gap-2">
+                                <i class="fa-solid fa-rotate-right"></i>
+                                <span>Ulang</span>
+                            </button>
+                        </div>
+                        <p class="text-xs text-blue-200">
+                            Tips: Jelaskan Input, syarat nilai &ge; 75, hasil "Tuntas", dan hasil "Remedial" secara singkat dan jelas!
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-6 flex flex-wrap justify-between gap-3 no-print">
+                <button onclick="goToStep(4)" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-5 py-2.5 rounded-xl transition flex items-center gap-2">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>Sebelumnya</span>
+                </button>
+                <button onclick="finishProject()" class="bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-blue-950 font-extrabold px-6 py-2.5 rounded-xl shadow-md transition flex items-center gap-2">
+                    <i class="fa-solid fa-trophy text-blue-900"></i>
+                    <span>Selesai & Tampilkan Ringkasan LKPD</span>
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // =========================================================================
+        // STATE GLOBAL & UTILITAS UMUM
+        // =========================================================================
+        let currentStep = 1;
+        let showAllSteps = false;
+        let pseudoLang = 'id';
+        let pseudoLines = [];
+
+        const PSEUDO_TEMPLATES = {
+            id: [
+                { id: 'start', text: 'MULAI', indent: false },
+                { id: 'input', text: 'INPUT nilai', indent: false },
+                { id: 'if', text: 'JIKA nilai >= 75 MAKA', indent: false },
+                { id: 'out_tuntas', text: 'TAMPILKAN "Tuntas"', indent: true },
+                { id: 'else', text: 'SELAIN ITU', indent: false },
+                { id: 'out_remedial', text: 'TAMPILKAN "Remedial"', indent: true },
+                { id: 'endif', text: 'SELESAI JIKA', indent: false },
+                { id: 'end', text: 'SELESAI', indent: false }
+            ],
+            en: [
+                { id: 'start', text: 'START', indent: false },
+                { id: 'input', text: 'INPUT score', indent: false },
+                { id: 'if', text: 'IF score >= 75 THEN', indent: false },
+                { id: 'out_tuntas', text: 'PRINT "Tuntas"', indent: true },
+                { id: 'else', text: 'ELSE', indent: false },
+                { id: 'out_remedial', text: 'PRINT "Remedial"', indent: true },
+                { id: 'endif', text: 'END IF', indent: false },
+                { id: 'end', text: 'END', indent: false }
+            ]
+        };
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-400',
+                warning: 'bg-amber-500 text-blue-950 border-amber-300',
+                error: 'bg-rose-600 text-white border-rose-400',
+                info: 'bg-blue-800 text-white border-blue-500'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                warning: 'fa-triangle-exclamation',
+                error: 'fa-circle-xmark',
+                info: 'fa-circle-info'
+            };
+            toast.className = `${colors[type] || colors.info} border px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-bold flex items-center gap-2.5 fade-in pointer-events-auto max-w-sm`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function goToStep(stepNum) {
+            currentStep = stepNum;
+            if (!showAllSteps) {
+                for (let i = 1; i <= 5; i++) {
+                    const sec = document.getElementById(`step-${i}`);
+                    if (sec) {
+                        if (i === stepNum) sec.classList.remove('hidden');
+                        else sec.classList.add('hidden');
+                    }
+                }
+            }
+            for (let i = 1; i <= 5; i++) {
+                const tab = document.getElementById(`tab-${i}`);
+                if (!tab) continue;
+                const badge = tab.querySelector('span:first-child');
+                if (i === stepNum) {
+                    tab.className = 'step-tab flex-1 py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition bg-blue-700 text-white shadow';
+                    if (badge) badge.className = 'w-6 h-6 rounded-full bg-amber-400 text-blue-950 flex items-center justify-center text-xs font-extrabold';
+                } else {
+                    tab.className = 'step-tab flex-1 py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition text-slate-600 hover:bg-blue-50';
+                    if (badge) badge.className = 'w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-extrabold';
+                }
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // =========================================================================
+        // LANGKAH 4: ANALISIS DAN JAWAB PERTANYAAN
+        // =========================================================================
+        function clearAnalysisRow(rowNum) {
+            const el = document.getElementById(`ans-q${rowNum}`);
+            if (el) el.value = '';
+            document.getElementById('step4-feedback').classList.add('hidden');
+            saveState();
+            showToast(`Jawaban pertanyaan nomor ${rowNum} telah dihapus.`, 'info');
+        }
+
+        function clearStep4() {
+            [1, 2, 3].forEach(num => {
+                const el = document.getElementById(`ans-q${num}`);
+                if (el) el.value = '';
+            });
+            document.getElementById('step4-feedback').classList.add('hidden');
+            saveState();
+            showToast('Seluruh jawaban analisis Langkah 4 telah dihapus.', 'info');
+        }
+
+        function checkStep4() {
+            const fb = document.getElementById('step4-feedback');
+            const q1 = document.getElementById('ans-q1').value.trim();
+            const q2 = document.getElementById('ans-q2').value.trim();
+            const q3 = document.getElementById('ans-q3').value.trim();
+
+            const q1Low = q1.toLowerCase();
+            const q2Low = q2.toLowerCase();
+            const q3Low = q3.toLowerCase();
+
+            let issues = [];
+
+            if (!q1) {
+                issues.push('Pertanyaan <b>1</b> masih kosong. Jelaskan tujuan utama dibuatnya program ini.');
+            } else if (!(q1Low.includes('lulus') || q1Low.includes('kelulusan') || q1Low.includes('tuntas') || q1Low.includes('remedial') || q1Low.includes('nilai') || q1Low.includes('cek'))) {
+                issues.push('Jawaban <b>1</b> belum sesuai fokus masalah. Kaitkan dengan pengecekan status ketuntasan/kelulusan nilai siswa.');
+            }
+
+            if (!q2) {
+                issues.push('Pertanyaan <b>2</b> masih kosong. Jelaskan bagaimana program membandingkan nilai siswa terhadap batas 75.');
+            } else if (!(q2Low.includes('75') || q2Low.includes('lebih') || q2Low.includes('sama') || q2Low.includes('banding') || q2Low.includes('cek') || q2Low.includes('jika'))) {
+                issues.push('Jawaban <b>2</b> belum menjelaskan perbandingan nilai terhadap angka 75 dan cabang keputusannya.');
+            }
+
+            if (!q3) {
+                issues.push('Pertanyaan <b>3</b> masih kosong. Tuliskan hasil yang ditampilkan jika nilai siswa tepat 75.');
+            } else if (!q3Low.includes('tuntas') || q3Low.includes('remedial')) {
+                issues.push('Jawaban <b>3</b> belum tepat. Perhatikan kembali tanda perbandingan <b>&ge; 75</b> (lebih dari atau sama dengan 75) pada aturan masalah.');
+            }
+
+            fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900', 'bg-rose-50', 'border-rose-300', 'text-rose-900');
+
+            if (issues.length === 0) {
+                fb.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+                fb.innerHTML = `<p class="font-bold"><i class="fa-solid fa-circle-check mr-1"></i> Hebat! Semua Jawaban Analisis Sudah Tepat!</p><p class="mt-1">Kelompokmu telah memahami tujuan program, cara kerja operator perbandingan (&ge; 75), serta hasil pada nilai batas 75.</p>`;
+                showToast('Semua jawaban analisis sudah sesuai!', 'success');
+            } else {
+                fb.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+                fb.innerHTML = `<p class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Jawaban Analisis Belum Sesuai, Silakan Perbaiki:</p><ul class="list-disc ml-5 mt-1 space-y-1">${issues.map(i => `<li>${i}</li>`).join('')}</ul>`;
+                showToast('Periksa kembali jawaban analisis yang belum sesuai.', 'warning');
+            }
+        }
+
+        function toggleViewMode() {
+            showAllSteps = !showAllSteps;
+            const btn = document.getElementById('btn-view-mode');
+            const nav = document.getElementById('stepper-nav');
+            if (showAllSteps) {
+                btn.innerHTML = '<i class="fa-solid fa-table-columns"></i><span>Tampilan Per Langkah</span>';
+                if (nav) nav.classList.add('hidden');
+                for (let i = 1; i <= 5; i++) {
+                    const sec = document.getElementById(`step-${i}`);
+                    if (sec) sec.classList.remove('hidden');
+                }
+            } else {
+                btn.innerHTML = '<i class="fa-solid fa-layer-group"></i><span>Tampilkan Semua Langkah</span>';
+                if (nav) nav.classList.remove('hidden');
+                goToStep(currentStep);
+            }
+        }
+
+        function finishProject() {
+            if (!showAllSteps) toggleViewMode();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast('Seluruh ringkasan LKPD ditampilkan dan siap dicetak!', 'success');
+        }
+
+        // =========================================================================
+        // LANGKAH 1: DRAG & DROP INPUT - PROSES - OUTPUT (SATU KALI PAKAI)
+        // =========================================================================
+        function isIPOCardUsed(text) {
+            const combined = [
+                document.getElementById('ipo-input').value,
+                document.getElementById('ipo-proses').value,
+                document.getElementById('ipo-output').value
+            ].join('\n').toLowerCase();
+            return combined.includes(text.toLowerCase());
+        }
+
+        function updateIPOChipsStatus() {
+            document.querySelectorAll('.ipo-draggable').forEach(chip => {
+                const text = chip.getAttribute('data-ipo-text') || '';
+                if (isIPOCardUsed(text)) {
+                    chip.classList.add('ipo-used');
+                    chip.setAttribute('draggable', 'false');
+                } else {
+                    chip.classList.remove('ipo-used');
+                    chip.setAttribute('draggable', 'true');
+                }
+            });
+        }
+
+        function appendIPOText(targetKey, text) {
+            if (!text) return;
+            if (isIPOCardUsed(text)) {
+                showToast('Kartu ini sudah digunakan! Hapus isi kolom terlebih dahulu jika ingin memindahkannya.', 'warning');
+                return;
+            }
+            const field = document.getElementById(`ipo-${targetKey}`);
+            if (!field) return;
+            const current = field.value.trim();
+            field.value = current ? `${current}\n- ${text}` : `- ${text}`;
+            updateIPOChipsStatus();
+            saveState();
+        }
+
+        function initIPODragAndDrop() {
+            const chips = document.querySelectorAll('.ipo-draggable');
+            const zones = document.querySelectorAll('.ipo-dropzone');
+
+            chips.forEach(chip => {
+                chip.addEventListener('dragstart', e => {
+                    const text = chip.getAttribute('data-ipo-text');
+                    if (isIPOCardUsed(text)) {
+                        e.preventDefault();
+                        return;
+                    }
+                    e.dataTransfer.setData('text/plain', text);
+                });
+
+                // Dukungan layar sentuh (Touch)
+                let touchClone = null;
+                chip.addEventListener('touchstart', e => {
+                    const text = chip.getAttribute('data-ipo-text');
+                    if (isIPOCardUsed(text)) return;
+                    const touch = e.touches[0];
+                    touchClone = chip.cloneNode(true);
+                    touchClone.style.position = 'fixed';
+                    touchClone.style.zIndex = '9999';
+                    touchClone.style.pointerEvents = 'none';
+                    touchClone.style.opacity = '0.85';
+                    touchClone.style.left = `${touch.clientX - 40}px`;
+                    touchClone.style.top = `${touch.clientY - 20}px`;
+                    document.body.appendChild(touchClone);
+                }, { passive: true });
+
+                chip.addEventListener('touchmove', e => {
+                    if (!touchClone) return;
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    touchClone.style.left = `${touch.clientX - 40}px`;
+                    touchClone.style.top = `${touch.clientY - 20}px`;
+                    zones.forEach(z => {
+                        const rect = z.getBoundingClientRect();
+                        if (touch.clientX >= rect.left && touch.clientX <= rect.right && touch.clientY >= rect.top && touch.clientY <= rect.bottom) {
+                            z.classList.add('drag-over');
+                        } else {
+                            z.classList.remove('drag-over');
+                        }
+                    });
+                }, { passive: false });
+
+                chip.addEventListener('touchend', e => {
+                    if (!touchClone) return;
+                    const touch = e.changedTouches[0];
+                    touchClone.remove();
+                    touchClone = null;
+                    zones.forEach(z => {
+                        z.classList.remove('drag-over');
+                        const rect = z.getBoundingClientRect();
+                        if (touch.clientX >= rect.left && touch.clientX <= rect.right && touch.clientY >= rect.top && touch.clientY <= rect.bottom) {
+                            appendIPOText(z.getAttribute('data-drop-target'), chip.getAttribute('data-ipo-text'));
+                        }
+                    });
+                });
+            });
+
+            zones.forEach(zone => {
+                zone.addEventListener('dragover', e => {
+                    e.preventDefault();
+                    zone.classList.add('drag-over');
+                });
+                zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+                zone.addEventListener('drop', e => {
+                    e.preventDefault();
+                    zone.classList.remove('drag-over');
+                    const text = e.dataTransfer.getData('text/plain');
+                    if (text) appendIPOText(zone.getAttribute('data-drop-target'), text);
+                });
+            });
+        }
+
+        function clearField(fieldId, label) {
+            const el = document.getElementById(fieldId);
+            if (el) el.value = '';
+            document.getElementById('ipo-feedback').classList.add('hidden');
+            updateIPOChipsStatus();
+            saveState();
+            showToast(`Isian kolom ${label} telah dihapus.`, 'info');
+        }
+
+        function clearStep1() {
+            ['ipo-input', 'ipo-proses', 'ipo-output'].forEach(id => {
+                document.getElementById(id).value = '';
+            });
+            document.getElementById('ipo-feedback').classList.add('hidden');
+            updateIPOChipsStatus();
+            saveState();
+            showToast('Seluruh isian Langkah 1 telah dihapus.', 'info');
+        }
+
+        function checkIPO() {
+            const inp = document.getElementById('ipo-input').value.toLowerCase();
+            const pro = document.getElementById('ipo-proses').value.toLowerCase();
+            const out = document.getElementById('ipo-output').value.toLowerCase();
+            const fb = document.getElementById('ipo-feedback');
+
+            const inpHasRight = inp.includes('nilai') || inp.includes('angka') || inp.includes('skor');
+            const inpHasWrong = inp.includes('membandingkan') || inp.includes('percabangan') || inp.includes('tuntas') || inp.includes('remedial');
+
+            const proHasRight = pro.includes('membandingkan') || pro.includes('percabangan') || pro.includes('75') || pro.includes('jika') || pro.includes('cek');
+            const proHasWrong = pro.includes('nilai siswa') || pro.includes('teks "tuntas"') || pro.includes('teks "remedial"');
+
+            const outHasRight = out.includes('tuntas') && out.includes('remedial');
+            const outHasWrong = out.includes('nilai siswa') || out.includes('membandingkan') || out.includes('percabangan');
+
+            let errors = [];
+            if (!inp.trim()) {
+                errors.push('Kolom <b>Input</b> masih kosong. Silakan isi data awal yang dimasukkan pengguna.');
+            } else if (!inpHasRight || inpHasWrong) {
+                errors.push('Kolom <b>Input</b> belum sesuai (terdapat bagian dari Proses atau Output). Kolom Input hanya berisi data awal yang dimasukkan pengguna.');
+            }
+
+            if (!pro.trim()) {
+                errors.push('Kolom <b>Proses</b> masih kosong. Silakan isi langkah pengecekan logika.');
+            } else if (!proHasRight || proHasWrong) {
+                errors.push('Kolom <b>Proses</b> belum sesuai (terdapat kartu milik Input atau Output). Kolom Proses hanya berisi langkah pengolahan logika.');
+            }
+
+            if (!out.trim()) {
+                errors.push('Kolom <b>Output</b> masih kosong. Silakan isi hasil akhir yang ditampilkan.');
+            } else if (!outHasRight || outHasWrong) {
+                errors.push('Kolom <b>Output</b> belum sesuai atau belum lengkap (terdapat bagian Input/Proses atau salah satu hasil belum dimasukkan). Kolom Output hanya berisi informasi akhir yang tampil di layar.');
+            }
+
+            fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900', 'bg-rose-50', 'border-rose-300', 'text-rose-900');
+            if (errors.length === 0) {
+                fb.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+                fb.innerHTML = `<p class="font-bold"><i class="fa-solid fa-circle-check mr-1"></i> Hebat! Semua jawaban Input, Proses, dan Output sudah sesuai!</p><p class="mt-1">Kelompokmu sudah memahami alur data dari masukan, pengolahan logika, hingga keluaran program.</p>`;
+                showToast('Pemetaan Input-Proses-Output sudah tepat!', 'success');
+            } else {
+                fb.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+                fb.innerHTML = `<p class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Jawaban belum sesuai, silakan perbaiki bagian yang ditandai di bawah ini:</p><ul class="list-disc ml-5 mt-1.5 space-y-1">${errors.map(e => `<li>${e}</li>`).join('')}</ul><p class="mt-2 text-xs font-semibold">Petunjuk: Tekan tombol <b>Hapus</b> pada kotak yang belum sesuai lalu masukkan kembali kartu yang tepat.</p>`;
+                showToast('Jawaban belum sesuai, silakan perbaiki.', 'warning');
+            }
+        }
+
+        // =========================================================================
+        // LANGKAH 2: PSEUDOCODE DRAG & DROP (2 BAHASA EKSKLUSIF) & SIMULATOR
+        // =========================================================================
+        function selectPseudoLanguage(lang) {
+            if (pseudoLines.length > 0 && pseudoLang !== lang) {
+                showToast('Hapus semua langkah pseudocode terlebih dahulu untuk mengganti pilihan bahasa.', 'warning');
+                return;
+            }
+            pseudoLang = lang;
+            renderPseudoLanguageUI();
+            saveState();
+        }
+
+        function renderPseudoLanguageUI() {
+            const btnId = document.getElementById('btn-lang-id');
+            const btnEn = document.getElementById('btn-lang-en');
+            const label = document.getElementById('pseudo-active-lang-label');
+            const locked = pseudoLines.length > 0;
+
+            if (label) label.textContent = pseudoLang === 'id' ? 'Bahasa Indonesia' : 'Bahasa Inggris';
+
+            if (btnId && btnEn) {
+                if (pseudoLang === 'id') {
+                    btnId.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition flex items-center gap-1.5 bg-blue-700 text-white border-blue-700 shadow-sm';
+                    btnId.innerHTML = '<i class="fa-solid fa-circle-check"></i><span>Bahasa Indonesia</span>';
+                    btnId.disabled = false;
+
+                    btnEn.className = locked
+                        ? 'px-3 py-1.5 rounded-xl text-xs font-bold border-2 flex items-center gap-1.5 bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed opacity-60'
+                        : 'px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition flex items-center gap-1.5 bg-white text-slate-700 border-slate-300 hover:border-blue-500';
+                    btnEn.innerHTML = '<i class="fa-regular fa-circle"></i><span>Bahasa Inggris</span>';
+                    btnEn.disabled = locked;
+                } else {
+                    btnEn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition flex items-center gap-1.5 bg-blue-700 text-white border-blue-700 shadow-sm';
+                    btnEn.innerHTML = '<i class="fa-solid fa-circle-check"></i><span>Bahasa Inggris</span>';
+                    btnEn.disabled = false;
+
+                    btnId.className = locked
+                        ? 'px-3 py-1.5 rounded-xl text-xs font-bold border-2 flex items-center gap-1.5 bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed opacity-60'
+                        : 'px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition flex items-center gap-1.5 bg-white text-slate-700 border-slate-300 hover:border-blue-500';
+                    btnId.innerHTML = '<i class="fa-regular fa-circle"></i><span>Bahasa Indonesia</span>';
+                    btnId.disabled = locked;
+                }
+            }
+
+            renderPseudoChips();
+            renderPseudoLines();
+        }
+
+        function renderPseudoChips() {
+            const container = document.getElementById('pseudo-chips-container');
+            if (!container) return;
+            const templates = PSEUDO_TEMPLATES[pseudoLang] || PSEUDO_TEMPLATES.id;
+            const usedIds = new Set(pseudoLines.map(item => item.id));
+
+            container.innerHTML = templates.map(item => {
+                const used = usedIds.has(item.id);
+                return `
+                    <div draggable="${!used}" data-pseudo-id="${item.id}" class="pseudo-draggable ${used ? 'pseudo-used' : 'bg-white hover:bg-blue-700 hover:text-white text-slate-800 border-blue-300'} border-2 font-mono-code text-xs font-semibold px-3 py-1.5 rounded-xl shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-grip-vertical opacity-60"></i>
+                        <span>${item.text}</span>
+                    </div>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.pseudo-draggable').forEach(chip => {
+                const lineId = chip.getAttribute('data-pseudo-id');
+                chip.addEventListener('dragstart', e => {
+                    if (pseudoLines.some(l => l.id === lineId)) {
+                        e.preventDefault();
+                        return;
+                    }
+                    e.dataTransfer.setData('text/pseudo-id', lineId);
+                });
+
+                // Dukungan sentuh layar (Touch)
+                let touchClone = null;
+                const dropzone = document.getElementById('pseudocode-dropzone');
+                chip.addEventListener('touchstart', e => {
+                    if (pseudoLines.some(l => l.id === lineId)) return;
+                    const touch = e.touches[0];
+                    touchClone = chip.cloneNode(true);
+                    touchClone.style.position = 'fixed';
+                    touchClone.style.zIndex = '9999';
+                    touchClone.style.pointerEvents = 'none';
+                    touchClone.style.opacity = '0.85';
+                    touchClone.style.left = `${touch.clientX - 40}px`;
+                    touchClone.style.top = `${touch.clientY - 20}px`;
+                    document.body.appendChild(touchClone);
+                }, { passive: true });
+
+                chip.addEventListener('touchmove', e => {
+                    if (!touchClone) return;
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    touchClone.style.left = `${touch.clientX - 40}px`;
+                    touchClone.style.top = `${touch.clientY - 20}px`;
+                    if (dropzone) {
+                        const rect = dropzone.getBoundingClientRect();
+                        if (touch.clientX >= rect.left && touch.clientX <= rect.right && touch.clientY >= rect.top && touch.clientY <= rect.bottom) {
+                            dropzone.classList.add('drag-over');
+                        } else {
+                            dropzone.classList.remove('drag-over');
+                        }
+                    }
+                }, { passive: false });
+
+                chip.addEventListener('touchend', e => {
+                    if (!touchClone) return;
+                    const touch = e.changedTouches[0];
+                    touchClone.remove();
+                    touchClone = null;
+                    if (dropzone) {
+                        dropzone.classList.remove('drag-over');
+                        const rect = dropzone.getBoundingClientRect();
+                        if (touch.clientX >= rect.left && touch.clientX <= rect.right && touch.clientY >= rect.top && touch.clientY <= rect.bottom) {
+                            addPseudoLineById(lineId);
+                        }
+                    }
+                });
+            });
+        }
+
+        function addPseudoLineById(lineId) {
+            const templates = PSEUDO_TEMPLATES[pseudoLang] || PSEUDO_TEMPLATES.id;
+            const found = templates.find(t => t.id === lineId);
+            if (!found) return;
+            if (pseudoLines.some(l => l.id === lineId)) {
+                showToast('Teks pseudocode ini sudah dipilih dan tidak bisa digunakan dua kali.', 'warning');
+                return;
+            }
+            pseudoLines.push({ ...found });
+            renderPseudoLanguageUI();
+            saveState();
+        }
+
+        function removePseudoLine(index) {
+            pseudoLines.splice(index, 1);
+            document.getElementById('pseudo-feedback').classList.add('hidden');
+            renderPseudoLanguageUI();
+            saveState();
+            showToast('Langkah pseudocode dihapus dan kartu diaktifkan kembali.', 'info');
+        }
+
+        function renderPseudoLines() {
+            const listEl = document.getElementById('pseudocode-lines-list');
+            const hintEl = document.getElementById('pseudocode-empty-hint');
+            const hiddenEditor = document.getElementById('pseudocode-editor');
+            if (!listEl || !hintEl || !hiddenEditor) return;
+
+            if (pseudoLines.length === 0) {
+                listEl.innerHTML = '';
+                hintEl.classList.remove('hidden');
+                hiddenEditor.value = '';
+                return;
+            }
+
+            hintEl.classList.add('hidden');
+            listEl.innerHTML = pseudoLines.map((line, idx) => {
+                const indentPadding = line.indent ? 'pl-8' : 'pl-3';
+                return `
+                    <div class="flex items-center justify-between gap-2 bg-slate-800/90 hover:bg-slate-800 border border-slate-700 rounded-xl py-2 pr-2.5 ${indentPadding} transition">
+                        <div class="flex items-center gap-2.5 overflow-x-auto">
+                            <span class="text-slate-500 text-xs select-none w-4 text-right">${idx + 1}.</span>
+                            <span class="text-emerald-300 font-semibold whitespace-nowrap">${line.text}</span>
+                        </div>
+                        <button type="button" onclick="removePseudoLine(${idx})" title="Hapus langkah ini" class="no-print shrink-0 bg-rose-950/80 hover:bg-rose-600 text-rose-300 hover:text-white text-xs px-2.5 py-1 rounded-lg border border-rose-800/60 transition flex items-center gap-1">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span class="hidden sm:inline">Hapus</span>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            hiddenEditor.value = pseudoLines.map(l => `${l.indent ? '    ' : ''}${l.text}`).join('\n');
+        }
+
+        function initPseudoDropzone() {
+            const dropzone = document.getElementById('pseudocode-dropzone');
+            if (!dropzone) return;
+            dropzone.addEventListener('dragover', e => {
+                e.preventDefault();
+                dropzone.classList.add('drag-over');
+            });
+            dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag-over'));
+            dropzone.addEventListener('drop', e => {
+                e.preventDefault();
+                dropzone.classList.remove('drag-over');
+                const lineId = e.dataTransfer.getData('text/pseudo-id');
+                if (lineId) addPseudoLineById(lineId);
+            });
+        }
+
+        function clearStep2() {
+            pseudoLines = [];
+            document.getElementById('pseudo-feedback').classList.add('hidden');
+            document.getElementById('sim-analysis').classList.add('hidden');
+            document.getElementById('sim-output').innerHTML = '<span class="text-slate-500 italic">Klik "Jalankan" untuk melihat hasil eksekusi pseudocode...</span>';
+            renderPseudoLanguageUI();
+            saveState();
+            showToast('Semua langkah pseudocode telah dihapus.', 'info');
+        }
+
+        function checkPseudocodeStructure() {
+            const fb = document.getElementById('pseudo-feedback');
+            const expectedOrder = ['start', 'input', 'if', 'out_tuntas', 'else', 'out_remedial', 'endif', 'end'];
+            const currentOrder = pseudoLines.map(l => l.id);
+
+            fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900', 'bg-rose-50', 'border-rose-300', 'text-rose-900');
+
+            if (currentOrder.length === 0) {
+                fb.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+                fb.innerHTML = `<p class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Pseudocode masih kosong!</p><p class="mt-1">Silakan seret dan lepaskan kartu langkah pseudocode ke area editor terlebih dahulu.</p>`;
+                showToast('Pseudocode masih kosong.', 'warning');
+                return;
+            }
+
+            const isExactMatch = currentOrder.length === expectedOrder.length && currentOrder.every((id, i) => id === expectedOrder[i]);
+
+            if (isExactMatch) {
+                fb.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+                fb.innerHTML = `<p class="font-bold"><i class="fa-solid fa-circle-check mr-1"></i> Luar Biasa! Urutan dan Struktur Pseudocode Sudah Tepat!</p><p class="mt-1">Semua 8 langkah tersusun secara runtut dari awal hingga akhir. Silakan uji logikanya pada Simulator di sebelah kanan.</p>`;
+                showToast('Susunan pseudocode kelompok sudah benar!', 'success');
+            } else {
+                let issues = [];
+                if (currentOrder.length < expectedOrder.length) {
+                    issues.push(`Baru tersusun <b>${currentOrder.length} dari ${expectedOrder.length}</b> langkah. Lengkapi seluruh kartu langkah yang tersedia.`);
+                }
+                if (currentOrder[0] !== 'start') {
+                    issues.push('Langkah pertama harus diawali dengan instruksi memulai program.');
+                }
+                if (currentOrder[currentOrder.length - 1] !== 'end' && currentOrder.length === expectedOrder.length) {
+                    issues.push('Langkah terakhir harus ditutup dengan instruksi mengakhiri program.');
+                }
+                if (currentOrder.indexOf('input') > currentOrder.indexOf('if') && currentOrder.includes('input') && currentOrder.includes('if')) {
+                    issues.push('Data nilai harus dibaca (<b>INPUT</b>) terlebih dahulu sebelum dilakukan pengecekan kondisi.');
+                }
+                if (issues.length === 0) {
+                    issues.push('Urutan percabangan kondisi atau penempatan hasil keluaran belum runtut. Periksa kembali alur dari atas ke bawah.');
+                }
+                fb.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-900');
+                fb.innerHTML = `<p class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Susunan Pseudocode Belum Runtut, Silakan Perbaiki:</p><ul class="list-disc ml-5 mt-1 space-y-0.5">${issues.map(i => `<li>${i}</li>`).join('')}</ul>`;
+                showToast('Urutan pseudocode belum sesuai, silakan perbaiki.', 'warning');
+            }
+        }
+
+        function runPseudocodeSimulator() {
+            const valRaw = document.getElementById('sim-input-val').value;
+            const outEl = document.getElementById('sim-output');
+            const statusEl = document.getElementById('sim-status');
+            const analysisEl = document.getElementById('sim-analysis');
+
+            if (pseudoLines.length === 0) {
+                statusEl.textContent = 'Kosong';
+                statusEl.className = 'text-rose-400';
+                outEl.innerHTML = '<span class="text-rose-400">Error: Susun pseudocode terlebih dahulu sebelum menjalankan simulator!</span>';
+                analysisEl.classList.add('hidden');
+                return;
+            }
+
+            const expectedOrder = ['start', 'input', 'if', 'out_tuntas', 'else', 'out_remedial', 'endif', 'end'];
+            const currentOrder = pseudoLines.map(l => l.id);
+            const isValidOrder = currentOrder.length === expectedOrder.length && currentOrder.every((id, i) => id === expectedOrder[i]);
+
+            if (!isValidOrder) {
+                statusEl.textContent = 'Urutan Salah';
+                statusEl.className = 'text-rose-400';
+                outEl.innerHTML = '<span class="text-rose-400">Gagal mengeksekusi: Urutan langkah pseudocode belum lengkap atau belum runtut. Klik "Periksa Pseudocode" untuk melihat petunjuk.</span>';
+                analysisEl.classList.add('hidden');
+                return;
+            }
+
+            const score = parseFloat(valRaw);
+            if (isNaN(score)) {
+                showToast('Masukkan angka nilai siswa yang valid.', 'warning');
+                return;
+            }
+
+            const isTuntas = score >= 75;
+            const resultText = isTuntas ? 'Tuntas' : 'Remedial';
+
+            statusEl.textContent = 'Berhasil Dieksekusi';
+            statusEl.className = 'text-emerald-400';
+            outEl.innerHTML = `
+                <div class="text-slate-400 text-xs mb-1">&gt; Input nilai = <span class="text-amber-300 font-bold">${score}</span></div>
+                <div class="text-lg font-extrabold ${isTuntas ? 'text-emerald-400' : 'text-rose-400'}">&gt; Output: "${resultText}"</div>
+            `;
+
+            analysisEl.classList.remove('hidden');
+            analysisEl.innerHTML = isTuntas
+                ? `<i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i> Karena nilai <b>${score} &ge; 75</b> bernilai <b>BENAR</b>, program menjalankan cabang pertama dan menampilkan <b>"Tuntas"</b>.`
+                : `<i class="fa-solid fa-circle-info text-blue-600 mr-1"></i> Karena nilai <b>${score} &ge; 75</b> bernilai <b>SALAH</b>, program masuk ke cabang <b>SELAIN ITU / ELSE</b> dan menampilkan <b>"Remedial"</b>.`;
+        }
+
+        // =========================================================================
+        // LANGKAH 3: PENGUJIAN TABEL KASUS UJI (INPUT NILAI MANUAL)
+        // =========================================================================
+        function clearStep3() {
+            [1, 2, 3].forEach(row => {
+                document.getElementById(`test-val-${row}`).value = '';
+                document.getElementById(`test-exp-${row}`).value = '';
+            });
+            document.getElementById('step3-feedback').classList.add('hidden');
+            saveState();
+            showToast('Seluruh isian Tabel Uji Langkah 3 telah dihapus.', 'info');
+        }
+
+        function checkStep3All() {
+            const fb = document.getElementById('step3-feedback');
+            const rows = [1, 2, 3];
+            let correctCount = 0;
+            let messages = [];
+
+            rows.forEach(row => {
+                const rawVal = document.getElementById(`test-val-${row}`).value.trim();
+                const expVal = document.getElementById(`test-exp-${row}`).value;
+
+                if (rawVal === '' || isNaN(parseFloat(rawVal))) {
+                    messages.push(`Baris <b>${row}</b>: Angka <b>Nilai</b> belum diisi.`);
+                    return;
+                }
+                if (!expVal) {
+                    messages.push(`Baris <b>${row}</b> (Nilai <b>${rawVal}</b>): <b>Hasil yang diharapkan</b> belum dipilih.`);
+                    return;
+                }
+
+                const numVal = parseFloat(rawVal);
+                const expectedCorrect = numVal >= 75 ? 'Tuntas' : 'Remedial';
+
+                if (expVal.toLowerCase() === expectedCorrect.toLowerCase()) {
+                    correctCount++;
+                } else {
+                    messages.push(`Baris <b>${row}</b> (Nilai <b>${numVal}</b>): Pilihan hasil belum sesuai dengan aturan ketuntasan (&ge; 75). Silakan perbaiki.`);
+                }
+            });
+
+            fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900', 'bg-amber-50', 'border-amber-300', 'text-amber-900');
+            if (correctCount === 3) {
+                fb.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+                fb.innerHTML = `<p class="font-bold"><i class="fa-solid fa-circle-check mr-1"></i> Sempurna! Semua Kasus Uji Benar (3/3).</p><p class="mt-1">Semua nilai uji dan hasil yang diharapkan sudah sesuai dengan aturan ketuntasan.</p>`;
+                showToast('Semua pengujian angka sudah benar!', 'success');
+            } else {
+                fb.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-900');
+                fb.innerHTML = `<p class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Masih Ada Bagian yang Perlu Diperbaiki (${correctCount}/3 benar):</p><ul class="list-disc ml-5 mt-1 space-y-0.5">${messages.map(m => `<li>${m}</li>`).join('')}</ul>`;
+                showToast('Periksa kembali baris yang belum sesuai pada tabel uji.', 'warning');
+            }
+        }
+
+        // =========================================================================
+        // LANGKAH 5: TIMER PRESENTASI 1 MENIT & PEMERIKSAAN AKHIR
+        // =========================================================================
+        function clearStep5() {
+            document.getElementById('final-notes').value = '';
+            document.getElementById('step5-feedback').classList.add('hidden');
+            resetTimer();
+            saveState();
+            showToast('Catatan dan Kesimpulan Langkah 5 telah dihapus.', 'info');
+        }
+
+        function checkStep5() {
+            const fb = document.getElementById('step5-feedback');
+            const notes = document.getElementById('final-notes').value.trim();
+            const group = document.getElementById('group-name').value.trim();
+            const pseudo = document.getElementById('pseudocode-editor').value.trim();
+
+            fb.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-900', 'bg-amber-50', 'border-amber-300', 'text-amber-900');
+
+            if (notes && group && pseudo) {
+                fb.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+                fb.innerHTML = `<p class="font-bold"><i class="fa-solid fa-circle-check mr-1"></i> Siap Presentasi!</p><p class="mt-1">Catatan dan kesimpulan untuk <b>${group}</b> sudah terisi. Gunakan Timer 1 Menit di samping kanan saat maju mempresentasikan alur instruksi.</p>`;
+                showToast('Kelompok siap untuk presentasi!', 'success');
+            } else {
+                fb.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-900');
+                let list = [];
+                if (!group) list.push('Nama Kelompok di bagian atas belum diisi.');
+                if (!pseudo) list.push('Pseudocode pada Langkah 2 masih kosong.');
+                if (!notes) list.push('Kolom <b>Catatan dan Kesimpulan</b> masih kosong.');
+                fb.innerHTML = `<p class="font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Periksa Kelengkapan Sebelum Presentasi:</p><ul class="list-disc ml-5 mt-1 space-y-0.5">${list.map(i => `<li>${i}</li>`).join('')}</ul>`;
+                showToast('Lengkapi catatan dan kesimpulan sebelum presentasi.', 'warning');
+            }
+        }
+
+        let timerSeconds = 60;
+        let timerInterval = null;
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timerSeconds / 60).toString().padStart(2, '0');
+            const secs = (timerSeconds % 60).toString().padStart(2, '0');
+            const display = document.getElementById('timer-display');
+            display.textContent = `${mins}:${secs}`;
+
+            if (timerSeconds <= 10 && timerSeconds > 0) {
+                display.className = 'text-6xl sm:text-7xl font-extrabold font-mono-code tracking-tight text-rose-400 animate-pulse';
+            } else if (timerSeconds === 0) {
+                display.className = 'text-6xl sm:text-7xl font-extrabold font-mono-code tracking-tight text-rose-500';
+            } else {
+                display.className = 'text-6xl sm:text-7xl font-extrabold font-mono-code tracking-tight text-amber-300';
+            }
+        }
+
+        function startTimer() {
+            if (timerInterval) return;
+            if (timerSeconds === 0) timerSeconds = 60;
+            timerInterval = setInterval(() => {
+                if (timerSeconds > 0) {
+                    timerSeconds--;
+                    updateTimerDisplay();
+                } else {
+                    pauseTimer();
+                    showToast('Waktu presentasi 1 menit telah selesai!', 'info');
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+
+        function resetTimer() {
+            pauseTimer();
+            timerSeconds = 60;
+            updateTimerDisplay();
+        }
+
+        // =========================================================================
+        // PENYIMPANAN OTOMATIS (LOCAL STORAGE)
+        // =========================================================================
+        const STORAGE_KEY = 'lkpd_mengaplikasi2_penentu_ketuntasan_v1';
+
+        function saveState() {
+            const data = {
+                groupName: document.getElementById('group-name').value,
+                members: [
+                    document.getElementById('member-1').value,
+                    document.getElementById('member-2').value,
+                    document.getElementById('member-3').value,
+                    document.getElementById('member-4').value,
+                ],
+                ipo: {
+                    input: document.getElementById('ipo-input').value,
+                    proses: document.getElementById('ipo-proses').value,
+                    output: document.getElementById('ipo-output').value,
+                },
+                pseudoLang: pseudoLang,
+                pseudoLines: pseudoLines,
+                pseudocode: document.getElementById('pseudocode-editor').value,
+                tests: {
+                    val1: document.getElementById('test-val-1').value,
+                    exp1: document.getElementById('test-exp-1').value,
+                    val2: document.getElementById('test-val-2').value,
+                    exp2: document.getElementById('test-exp-2').value,
+                    val3: document.getElementById('test-val-3').value,
+                    exp3: document.getElementById('test-exp-3').value,
+                },
+                analysis: {
+                    q1: document.getElementById('ans-q1').value,
+                    q2: document.getElementById('ans-q2').value,
+                    q3: document.getElementById('ans-q3').value,
+                },
+                finalNotes: document.getElementById('final-notes').value
+            };
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch (e) {
+                // Abaikan jika storage penuh/dibatasi
+            }
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const data = JSON.parse(raw);
+
+                document.getElementById('group-name').value = data.groupName || '';
+                if (data.members) {
+                    data.members.forEach((m, idx) => {
+                        document.getElementById(`member-${idx + 1}`).value = m || '';
+                    });
+                }
+                if (data.ipo) {
+                    document.getElementById('ipo-input').value = data.ipo.input || '';
+                    document.getElementById('ipo-proses').value = data.ipo.proses || '';
+                    document.getElementById('ipo-output').value = data.ipo.output || '';
+                    updateIPOChipsStatus();
+                }
+                if (data.pseudoLang) {
+                    pseudoLang = data.pseudoLang;
+                }
+                if (Array.isArray(data.pseudoLines)) {
+                    pseudoLines = data.pseudoLines;
+                }
+                renderPseudoLanguageUI();
+                if (data.tests) {
+                    document.getElementById('test-val-1').value = data.tests.val1 || '';
+                    document.getElementById('test-exp-1').value = data.tests.exp1 || '';
+                    document.getElementById('test-val-2').value = data.tests.val2 || '';
+                    document.getElementById('test-exp-2').value = data.tests.exp2 || '';
+                    document.getElementById('test-val-3').value = data.tests.val3 || '';
+                    document.getElementById('test-exp-3').value = data.tests.exp3 || '';
+                }
+                if (data.analysis) {
+                    document.getElementById('ans-q1').value = data.analysis.q1 || '';
+                    document.getElementById('ans-q2').value = data.analysis.q2 || '';
+                    document.getElementById('ans-q3').value = data.analysis.q3 || '';
+                }
+                document.getElementById('final-notes').value = data.finalNotes || '';
+            } catch (e) {
+                // Abaikan error parsing
+            }
+        }
+
+        function resetAllData() {
+            localStorage.removeItem(STORAGE_KEY);
+            document.querySelectorAll('input, textarea, select').forEach(el => {
+                if (el.id !== 'sim-input-val') el.value = '';
+            });
+            pseudoLang = 'id';
+            pseudoLines = [];
+            renderPseudoLanguageUI();
+            document.getElementById('ipo-feedback').classList.add('hidden');
+            document.getElementById('step4-feedback').classList.add('hidden');
+            resetTimer();
+            goToStep(1);
+            showToast('Seluruh isian lembar kerja telah dikosongkan.', 'info');
+        }
+
+        // Inisialisasi saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            updateIPOChipsStatus();
+            initIPODragAndDrop();
+            renderPseudoLanguageUI();
+            initPseudoDropzone();
+            ['ipo-input', 'ipo-proses', 'ipo-output'].forEach(id => {
+                document.getElementById(id).addEventListener('input', updateIPOChipsStatus);
+            });
+        });
+    </script>
+</body>
+</html>
